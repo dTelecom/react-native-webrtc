@@ -1,0 +1,67 @@
+name: M150 Rooms native builds
+
+on:
+  push:
+    branches: [dtelecom-m150]
+  pull_request:
+    branches: [dtelecom-m150]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Rooms on ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Android
+            os: ubuntu-latest
+          - platform: iOS
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Build the bridge package
+        run: |
+          npm ci
+          npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Check out the released RN 0.86 Rooms consumer
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: dTelecom/client-sdk-react-native
+          ref: 03dcdd03c68da2eb058822910477eac2f73d8235 # v2.1.0
+          path: rooms-consumer
+          persist-credentials: false
+      - name: Install and check the candidate in Rooms
+        working-directory: rooms-consumer/example
+        run: |
+          bash "$GITHUB_WORKSPACE/tools/install-rooms-candidate.sh" "$RUNNER_TEMP"/dtelecom-react-native-webrtc-*.tgz
+          npm test
+          npm run typecheck
+      - if: matrix.platform == 'Android'
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: matrix.platform == 'Android'
+        working-directory: rooms-consumer/example/android
+        run: ./gradlew :app:assembleDebug
+      - if: matrix.platform == 'iOS'
+        working-directory: rooms-consumer/example/ios
+        run: |
+          pod install
+          xcodebuild -workspace DtelecomRooms.xcworkspace -scheme DtelecomRooms -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Test the installed Apple audio-session observer
+        if: matrix.platform == 'iOS'
+        working-directory: rooms-consumer/example
+        run: bash node_modules/@dtelecom/react-native-webrtc/tools/check-audio-session-observer.sh "$PWD"

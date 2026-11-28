@@ -38,7 +38,7 @@
     "format": "tools/format.sh"
   },
   "bugs": {
-    "url": "https://github.com/dTelecom/react-native-webrtc/issues"
+    "email": "support@dtelecom.org"
   },
   "devDependencies": {
     "@types/debug": "4.1.7",
