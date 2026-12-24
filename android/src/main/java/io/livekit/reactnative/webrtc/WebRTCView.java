@@ -689,8 +689,7 @@ public class WebRTCView extends ViewGroup {
                 renderer.init(sharedContext, rendererEvents);
                 rendererInstances++;
             } catch (Exception e) {
-                Logging.e(
-                        TAG, "Failed to initialize video renderer on instance " + rendererInstances, e);
+                Logging.e(TAG, "Failed to initialize video renderer on instance " + rendererInstances, e);
                 return;
             }
 
